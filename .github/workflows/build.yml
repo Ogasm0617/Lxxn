@@ -1,0 +1,35 @@
+name: Build Lxxn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build and verify AU and VST3
+        run: |
+          set -euo pipefail
+          unzip -q Lxxn_Mac.zip -d source
+          cd source/Lxxn
+          sed '/^open /d' Build.command > ci.sh
+          bash ci.sh
+          out=build/Lxxn_artefacts/Release
+          mkdir -p package
+          cp -R "$out/AU/Lxxn.component" "$out/VST3/Lxxn.vst3" Presets package/
+          ditto -c -k package "$GITHUB_WORKSPACE/Lxxn-Universal.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Lxxn-Mac
+          path: Lxxn-Universal.zip
+          if-no-files-found: error
