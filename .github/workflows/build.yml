@@ -13,23 +13,29 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
 
-      - name: Build and verify AU and VST3
+      - name: Build Lxxn v0.4
         run: |
           set -euo pipefail
-          unzip -q Lxxn_Mac.zip -d source
+          unzip -q Lxxn_v040.zip -d source
           cd source/Lxxn
-          sed '/^open /d; s/lipo -verify_arch arm64 x86_64 \(.*\)/lipo \1 -verify_arch arm64 x86_64/' Build.command > ci.sh
+          sed '/^open /d' Build.command > ci.sh
           bash ci.sh
+
+      - name: Package AU and VST3
+        run: |
+          set -euo pipefail
+          cd source/Lxxn
           out=build/Lxxn_artefacts/Release
           mkdir -p package
-          cp -R "$out/AU/Lxxn.component" "$out/VST3/Lxxn.vst3" Presets package/
+          cp -R "$out/AU/Lxxn.component" package/
+          cp -R "$out/VST3/Lxxn.vst3" package/
+          cp -R Presets package/
           ditto -c -k package "$GITHUB_WORKSPACE/Lxxn-Universal.zip"
 
-      - uses: actions/upload-artifact@v7
+      - name: Upload Lxxn
+        uses: actions/upload-artifact@v7
         with:
-          name: Lxxn-Mac
+          name: Lxxn-v040-Mac
           path: Lxxn-Universal.zip
           if-no-files-found: error
