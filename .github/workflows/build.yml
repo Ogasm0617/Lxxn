@@ -9,33 +9,53 @@ permissions:
 jobs:
   mac:
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Download repository
+        uses: actions/checkout@v6
 
-      - name: Build Lxxn v0.4
+      - name: Extract Lxxn v0.6
         run: |
           set -euo pipefail
-          unzip -q Lxxn_v040.zip -d source
+          unzip -q Lxxn_v060.zip -d source
+          ls -la source/Lxxn
+
+      - name: Build AU and VST3
+        run: |
+          set -euo pipefail
           cd source/Lxxn
           sed '/^open /d' Build.command > ci.sh
           bash ci.sh
 
-      - name: Package AU and VST3
+      - name: Verify Universal Binary
         run: |
           set -euo pipefail
           cd source/Lxxn
           out=build/Lxxn_artefacts/Release
+
+          xcrun lipo -archs "$out/AU/Lxxn.component/Contents/MacOS/Lxxn"
+
+          xcrun lipo -archs "$out/VST3/Lxxn.vst3/Contents/MacOS/Lxxn"
+
+      - name: Package plugins
+        run: |
+          set -euo pipefail
+          cd source/Lxxn
+          out=build/Lxxn_artefacts/Release
+
           mkdir -p package
+
           cp -R "$out/AU/Lxxn.component" package/
           cp -R "$out/VST3/Lxxn.vst3" package/
           cp -R Presets package/
+
           ditto -c -k package "$GITHUB_WORKSPACE/Lxxn-Universal.zip"
 
-      - name: Upload Lxxn
+      - name: Upload Lxxn v0.6
         uses: actions/upload-artifact@v7
         with:
-          name: Lxxn-v040-Mac
+          name: Lxxn-v060-Mac
           path: Lxxn-Universal.zip
           if-no-files-found: error
+          retention-days: 30
