@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           unzip -q Lxxn_Mac.zip -d source
           cd source/Lxxn
-          sed '/^open /d' Build.command > ci.sh
+                    sed '/^open /d; s/lipo -verify_arch arm64 x86_64 \(.*\)/lipo \1 -verify_arch arm64 x86_64/' Build.command > ci.sh
           bash ci.sh
           out=build/Lxxn_artefacts/Release
           mkdir -p package
